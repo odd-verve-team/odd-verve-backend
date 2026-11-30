@@ -9,13 +9,16 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.request import Request
 from rest_framework.response import Response
-
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
 from apps.users.serializers import (
     CustomTokenObtainSerializer,
     AuthenticationSerializer,
-    UserSerializer,
+    UserSerializer, UserProfileDetailSerializer,
 )
 from core.tasks.emails import send_email
+from rest_framework import generics
+
 
 logger = logging.getLogger(__name__)
 redis_url = os.getenv("REDIS_URL", "redis://redis:6379/0")
@@ -101,3 +104,23 @@ def authenticate_user_view(request: Request) -> Response:
         data={"tokens": tokens, "user": serialized_user},
         status=status.HTTP_200_OK,
     )
+
+
+@api_view(["POST"])
+def logout_user_view(request: Request) -> Response:
+    try:
+        refresh_token = request.data.get("refresh_token")
+        refresh_token = RefreshToken(refresh_token)
+        refresh_token.blacklist()
+        return Response(data={"Logout successfully"}, status=status.HTTP_205_RESET_CONTENT)
+    except KeyError:
+        return Response(data={"Please enter user's refresh token"}, status=status.HTTP_400_BAD_REQUEST)
+    except TokenError:
+        return Response(data={"Invalid or expired token"}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class UserProfileDetailView(generics.RetrieveAPIView):
+    serializer_class = UserProfileDetailSerializer
+
+    def get_queryset(self):
+        return self.queryset.filter(id=self.request.user.profile.id)
