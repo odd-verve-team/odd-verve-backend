@@ -157,3 +157,12 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = get_user_model()
         fields = ("id", "email", "role", "application_status")
+
+
+class UserProfileDetailSerializer(serializers.ModelSerializer):
+    email = serializers.SlugRelatedField(slug_field="email", source="user")
+    address = AddressSerializer()
+
+    class Meta:
+        model = Profile
+        fields = ("first_name", "last_name", "email", "phone_number", "address", "avatar_url")
