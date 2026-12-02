@@ -132,9 +132,10 @@ def logout_user_view(request: Request) -> Response:
 
 class UserProfileDetailView(generics.RetrieveAPIView):
     serializer_class = UserProfileDetailSerializer
+    queryset = Profile.objects.select_related("user").all()
 
-    def get_queryset(self):
-        return self.queryset.filter(id=self.request.user.profile.id)
+    def get_object(self):
+        return get_object_or_404(self.get_queryset(), user=self.request.user)
 
 
 class UserProfileUpdateView(generics.UpdateAPIView):
