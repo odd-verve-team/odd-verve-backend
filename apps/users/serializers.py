@@ -165,4 +165,26 @@ class UserProfileDetailSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Profile
-        fields = ("first_name", "last_name", "email", "phone_number", "address", "avatar_url")
+        fields = (
+            "first_name",
+            "last_name",
+            "email",
+            "phone_number",
+            "address",
+            "avatar_url",
+        )
+
+
+class UserProfileUpdateSerializer(UserProfileDetailSerializer):
+    address = AddressSerializer(read_only=False, many=False, allow_null=False)
+
+    def update(self, instance, validated_data):
+        address = validated_data.pop("address", None)
+        instance = super().update(instance=instance, validated_data=validated_data)
+        if instance.address:
+            for attr, value in address:
+                setattr(instance.address, attr, value)
+                instance.save()
+        else:
+            instance.address = Address.objects.create(**validated_data)
+            instance.address.save()
