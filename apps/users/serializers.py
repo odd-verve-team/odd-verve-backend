@@ -10,6 +10,7 @@ from rest_framework_simplejwt.serializers import AuthUser
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import Token, RefreshToken
 
+from apps.artworks.models import Artwork
 from apps.users.models import Profile, Address, SocialMedia
 
 
@@ -85,44 +86,6 @@ class AuthenticationSerializer(serializers.ModelSerializer):
         return value
 
 
-class ArtistForProfileSerializer(serializers.ModelSerializer):
-    artworks = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
-    art_categories = serializers.SerializerMethodField()
-
-    class Meta:
-        model = get_user_model()
-        fields = (
-            "id",
-            "email",
-            "role",
-            "application_status",
-            "artworks",
-            "art_categories",
-        )
-
-    def get_art_categories(self, obj):
-        unique_categories = []
-        artworks = obj.artworks.all()
-        for artwork in artworks:
-            if artwork.category not in unique_categories:
-                unique_categories.append(artwork.category)
-        return unique_categories
-
-
-class ArtistProfileListSerializer(serializers.ModelSerializer):
-    artist = ArtistForProfileSerializer()
-
-    class Meta:
-        model = Profile
-        fields = (
-            "id",
-            "artist",
-            "first_name",
-            "last_name",
-            "avatar_url",
-        )
-
-
 class AddressSerializer(serializers.ModelSerializer):
     class Meta:
         model = Address
@@ -135,22 +98,112 @@ class SocialMediaSerializer(serializers.ModelSerializer):
         fields = ("instagram", "telegram", "twitter", "facebook")
 
 
-class ArtistProfileDetailSerializer(ArtistProfileListSerializer):
-    address = AddressSerializer()
-    social_media = SocialMediaSerializer()
+class ArtworkSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Artwork
+        fields = ("id", "image_url", "image_width", "image_length")
 
-    class Meta(ArtistProfileListSerializer.Meta):
+
+class ArtistDetailSerializer(serializers.ModelSerializer):
+    address = AddressSerializer(read_only=True)
+    social_media = SocialMediaSerializer(read_only=True)
+    artworks = ArtworkSerializer(read_only=True, many=True)
+
+    class Meta:
         model = Profile
-        fields = ArtistProfileListSerializer.Meta.fields + (
-            "number_of_paid_cell",
+        fields = (
+            "first_name",
+            "last_name",
+            "bio",
+            "address",
+            "social_media",
+            "style",
+            "statement",
+            "artworks",
+            "avatar_url",
+        )
+
+
+class ArtistProfileDetailSerializer(serializers.ModelSerializer):
+    email = serializers.SlugRelatedField(
+        read_only=True, slug_field="email", source="user"
+    )
+    address = AddressSerializer(read_only=True)
+    social_media = SocialMediaSerializer(read_only=True)
+
+    class Meta:
+        model = Profile
+        fields = (
+            "id",
+            "email",
+            "first_name",
+            "last_name",
+            "avatar_url",
             "phone_number",
-            "created_at",
             "bio",
             "statement",
             "style",
             "address",
             "social_media",
         )
+
+
+class ArtistProfileUpdateSerializer(ArtistProfileDetailSerializer):
+    email = serializers.SlugRelatedField(
+        read_only=True, slug_field="email", source="user"
+    )
+    address = AddressSerializer(read_only=False, allow_null=False)
+    social_media = SocialMediaSerializer(read_only=False, allow_null=False)
+
+    def update(self, instance, validated_data):
+        address = validated_data.pop("address")
+        social_media = validated_data.pop("social_media")
+        if instance.address:
+            for attr, value in address:
+                setattr(instance.address, attr, value)
+        else:
+            instance = Address.objects.create(**address)
+            instance.save()
+        if instance.social_media:
+            for attr, value in social_media:
+                setattr(instance.social_media, attr, value)
+        else:
+            instance = SocialMedia.objects.create(**social_media)
+            instance.save()
+
+
+class ArtistArtworksListSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Artwork
+        fields = (
+            "id",
+            "title",
+            "size",
+            "year",
+            "medium",
+            "status",
+            "created_at",
+            "image_url",
+        )
+
+
+class ArtistArtworksCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Artwork
+        fields = (
+            "title",
+            "size",
+            "year",
+            "medium",
+            "category",
+            "description",
+            "price",
+            "image_url",
+        )
+
+
+class ArtistArtworksUpdateSerializer(ArtistArtworksCreateSerializer):
+    pass
 
 
 class UserSerializer(serializers.ModelSerializer):
