@@ -3,6 +3,7 @@ import secrets
 import logging
 import redis
 from django.contrib.auth import get_user_model
+from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from email_validator import validate_email, EmailNotValidError
 from rest_framework import status
@@ -11,14 +12,17 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
+
+from apps.users.models import Profile
 from apps.users.serializers import (
     CustomTokenObtainSerializer,
     AuthenticationSerializer,
-    UserSerializer, UserProfileDetailSerializer,
+    UserSerializer,
+    UserProfileDetailSerializer,
+    UserProfileUpdateSerializer,
 )
 from core.tasks.emails import send_email
 from rest_framework import generics
-
 
 logger = logging.getLogger(__name__)
 redis_url = os.getenv("REDIS_URL", "redis://redis:6379/0")
@@ -112,11 +116,18 @@ def logout_user_view(request: Request) -> Response:
         refresh_token = request.data.get("refresh_token")
         refresh_token = RefreshToken(refresh_token)
         refresh_token.blacklist()
-        return Response(data={"Logout successfully"}, status=status.HTTP_205_RESET_CONTENT)
+        return Response(
+            data={"Logout successfully"}, status=status.HTTP_205_RESET_CONTENT
+        )
     except KeyError:
-        return Response(data={"Please enter user's refresh token"}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            data={"Please enter user's refresh token"},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     except TokenError:
-        return Response(data={"Invalid or expired token"}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            data={"Invalid or expired token"}, status=status.HTTP_400_BAD_REQUEST
+        )
 
 
 class UserProfileDetailView(generics.RetrieveAPIView):
@@ -124,3 +135,11 @@ class UserProfileDetailView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         return self.queryset.filter(id=self.request.user.profile.id)
+
+
+class UserProfileUpdateView(generics.UpdateAPIView):
+    serializer_class = UserProfileUpdateSerializer
+    queryset = Profile.objects.select_related("user").all()
+
+    def get_object(self):
+        return get_object_or_404(self.get_queryset(), user=self.request.user)
