@@ -209,8 +209,10 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class UserProfileDetailSerializer(serializers.ModelSerializer):
-    email = serializers.SlugRelatedField(slug_field="email", source="user")
-    address = AddressSerializer()
+    email = serializers.SlugRelatedField(
+        slug_field="email", source="user", read_only=True
+    )
+    address = AddressSerializer(read_only=True)
 
     class Meta:
         model = Profile
