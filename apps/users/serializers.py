@@ -202,10 +202,6 @@ class ArtistArtworksCreateSerializer(serializers.ModelSerializer):
         )
 
 
-class ArtistArtworksUpdateSerializer(ArtistArtworksCreateSerializer):
-    pass
-
-
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = get_user_model()
