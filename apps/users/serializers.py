@@ -148,27 +148,30 @@ class ArtistProfileDetailSerializer(serializers.ModelSerializer):
 
 
 class ArtistProfileUpdateSerializer(ArtistProfileDetailSerializer):
-    email = serializers.SlugRelatedField(
-        read_only=True, slug_field="email", source="user"
-    )
-    address = AddressSerializer(read_only=False, allow_null=False)
-    social_media = SocialMediaSerializer(read_only=False, allow_null=False)
+    email = serializers.EmailField(source="user.email", read_only=True)
+    address = AddressSerializer(required=False, allow_null=True)
+    social_media = SocialMediaSerializer(required=False, allow_null=True)
 
+    @transaction.atomic
     def update(self, instance, validated_data):
-        address = validated_data.pop("address")
-        social_media = validated_data.pop("social_media")
-        if instance.address:
-            for attr, value in address:
-                setattr(instance.address, attr, value)
-        else:
-            instance = Address.objects.create(**address)
-            instance.save()
-        if instance.social_media:
-            for attr, value in social_media:
-                setattr(instance.social_media, attr, value)
-        else:
-            instance = SocialMedia.objects.create(**social_media)
-            instance.save()
+        address_data = validated_data.pop("address", None)
+        social_media_data = validated_data.pop("social_media", None)
+
+        instance = super().update(instance, validated_data)
+
+        if address_data is not None:
+            Address.objects.update_or_create(
+                profile=instance,
+                defaults=address_data,
+            )
+
+        if social_media_data is not None:
+            SocialMedia.objects.update_or_create(
+                profile=instance,
+                defaults=social_media_data,
+            )
+
+        return instance
 
 
 class ArtistArtworksListSerializer(serializers.ModelSerializer):
@@ -177,7 +180,8 @@ class ArtistArtworksListSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "title",
-            "size",
+            "painting_length",
+            "painting_width",
             "year",
             "medium",
             "status",
@@ -191,7 +195,8 @@ class ArtistArtworksCreateSerializer(serializers.ModelSerializer):
         model = Artwork
         fields = (
             "title",
-            "size",
+            "painting_length",
+            "painting_width",
             "year",
             "medium",
             "category",
@@ -243,3 +248,4 @@ class UserProfileUpdateSerializer(UserProfileDetailSerializer):
                 Address.objects.create(profile=instance, **address_data)
 
         return instance
+
