@@ -2,7 +2,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import generics
 
 from apps.artworks.models import Artwork
-from apps.users.models import Profile
+from apps.users.models import Profile, User
 from apps.users.serializers import (
     ArtistProfileDetailSerializer,
     ArtistDetailSerializer,
@@ -17,24 +17,19 @@ class ArtistDetailView(generics.RetrieveAPIView):
     serializer_class = ArtistDetailSerializer
 
 
-class ArtistProfileDetailView(generics.RetrieveAPIView):
+class ArtistProfileDetailUpdateView(generics.RetrieveUpdateAPIView):
     queryset = Profile.objects.select_related("user").all()
     serializer_class = ArtistProfileDetailSerializer
 
     def get_object(self):
-        return get_object_or_404(self.get_queryset(), user=self.request.user)
-
-
-class ArtistProfileUpdateView(generics.UpdateAPIView):
-    queryset = Profile.objects.select_related("user").all()
-    serializer_class = ArtistProfileUpdateSerializer
+        return Profile.objects.get(user=self.kwargs.get("id"))
 
 
 class ArtistArtworksListView(generics.ListAPIView):
     serializer_class = ArtistArtworksListSerializer
 
     def get_queryset(self):
-        return Artwork.objects.filter(user=self.request.user)
+        return Artwork.objects.filter(profile=self.request.user.profile)
 
 
 class ArtistArtworksCreateUpdateView(generics.CreateAPIView, generics.UpdateAPIView):

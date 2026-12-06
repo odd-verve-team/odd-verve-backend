@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from django.contrib.auth import get_user_model, authenticate
 from django.contrib.auth.models import update_last_login
+from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from email_validator import validate_email, EmailNotValidError
 from rest_framework import exceptions, serializers
@@ -70,13 +71,11 @@ class CustomTokenObtainSerializer(TokenObtainSerializer):
         return data
 
 
-class AuthenticationSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = get_user_model()
-        fields = ("email",)
+class AuthenticationSerializer(serializers.Serializer):
+    email = serializers.EmailField()
 
     def create(self, validated_data):
-        return get_user_model().objects.create(**validated_data)
+        return get_user_model().objects.create_user(**validated_data)
 
     def validate_email(self, value):
         try:
@@ -101,7 +100,7 @@ class SocialMediaSerializer(serializers.ModelSerializer):
 class ArtworkSerializer(serializers.ModelSerializer):
     class Meta:
         model = Artwork
-        fields = ("id", "image_url", "image_width", "image_length")
+        fields = ("id", "image_url", "image_width", "image_height")
 
 
 class ArtistDetailSerializer(serializers.ModelSerializer):
@@ -209,8 +208,8 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class UserProfileDetailSerializer(serializers.ModelSerializer):
-    email = serializers.SlugRelatedField(
-        slug_field="email", source="user", read_only=True
+    email = serializers.EmailField(
+        source="user.email", read_only=True
     )
     address = AddressSerializer(read_only=True)
 
@@ -227,15 +226,20 @@ class UserProfileDetailSerializer(serializers.ModelSerializer):
 
 
 class UserProfileUpdateSerializer(UserProfileDetailSerializer):
-    address = AddressSerializer(read_only=False, many=False, allow_null=False)
+    address = AddressSerializer(required=False, allow_null=True)
 
+    @transaction.atomic
     def update(self, instance, validated_data):
-        address = validated_data.pop("address", None)
-        instance = super().update(instance=instance, validated_data=validated_data)
-        if instance.address:
-            for attr, value in address:
-                setattr(instance.address, attr, value)
-                instance.save()
-        else:
-            instance.address = Address.objects.create(**validated_data)
-            instance.address.save()
+        address_data = validated_data.pop("address", None)
+        instance = super().update(instance, validated_data)
+
+        if address_data is not None:
+            try:
+                address_obj = instance.address
+                for attr, value in address_data.items():
+                    setattr(address_obj, attr, value)
+                address_obj.save()
+            except Address.DoesNotExist:
+                Address.objects.create(profile=instance, **address_data)
+
+        return instance

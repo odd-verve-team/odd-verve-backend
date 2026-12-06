@@ -9,6 +9,7 @@ from drf_spectacular.utils import extend_schema
 from email_validator import validate_email, EmailNotValidError
 from rest_framework import status
 from rest_framework.decorators import api_view
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework_simplejwt.exceptions import TokenError
@@ -136,7 +137,7 @@ class UserProfileDetailView(generics.RetrieveAPIView):
     queryset = Profile.objects.select_related("user").all()
 
     def get_object(self):
-        return get_object_or_404(self.get_queryset(), user=self.request.user)
+        return get_object_or_404(self.get_queryset(), user=self.request.user.id)
 
 
 class UserProfileUpdateView(generics.UpdateAPIView):
@@ -144,4 +145,5 @@ class UserProfileUpdateView(generics.UpdateAPIView):
     queryset = Profile.objects.select_related("user").all()
 
     def get_object(self):
-        return get_object_or_404(self.get_queryset(), user=self.request.user)
+        return get_object_or_404(self.get_queryset(), user=self.request.user.id)
+
