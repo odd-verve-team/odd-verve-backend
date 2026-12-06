@@ -3,6 +3,7 @@ import secrets
 import logging
 import redis
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from email_validator import validate_email, EmailNotValidError
@@ -91,12 +92,12 @@ def authenticate_user_view(request: Request) -> Response:
         return Response(
             data={"detail": "Incorrect code"}, status=status.HTTP_400_BAD_REQUEST
         )
-
-    try:
-        user = get_user_model().objects.get(email=validated_email)
-    except get_user_model().DoesNotExist:
-        authentication_serializer.save()
-        user = get_user_model().objects.get(email=validated_email)
+    with transaction.atomic():
+        try:
+            user = get_user_model().objects.get(email=validated_email)
+        except get_user_model().DoesNotExist:
+            user = authentication_serializer.save()
+            Profile.objects.get_or_create(user=user)
 
     user_serializer = UserSerializer(user)
     serialized_user = user_serializer.data
