@@ -1,17 +1,18 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 from apps.artworks.models import Artwork
+from apps.users.models import User
 
 
 class ArtistSerializer(serializers.ModelSerializer):
-    first_name = serializers.SlugRelatedField(
-        many=False, slug_field="first_name", source="artist_profile", read_only=True
+    first_name = serializers.CharField(
+        source="profile.first_name", read_only=True, allow_null=True
     )
-    last_name = serializers.SlugRelatedField(
-        many=False, slug_field="last_name", source="artist_profile", read_only=True
+    last_name = serializers.CharField(
+        source="profile.last_name", read_only=True, allow_null=True
     )
-    avatar_url = serializers.SlugRelatedField(
-        many=False, slug_field="avatar_url", source="artist_profile", read_only=True
+    avatar_url = serializers.ImageField(
+        source="profile.avatar_url", read_only=True
     )
 
     class Meta:
@@ -20,7 +21,7 @@ class ArtistSerializer(serializers.ModelSerializer):
 
 
 class ArtworkListSerializer(serializers.ModelSerializer):
-    artist = ArtistSerializer()
+    artist = ArtistSerializer(source="profile.user", read_only=True)
 
     class Meta:
         model = Artwork
@@ -28,20 +29,25 @@ class ArtworkListSerializer(serializers.ModelSerializer):
         read_only_fields = ("image_width", "image_height")
 
 
+class ArtistDetailSerializer(ArtistSerializer):
+    art_categories = serializers.SerializerMethodField()
+    bio = serializers.CharField(source="profile.bio", read_only=True, allow_null=True)
+
+    class Meta:
+        model = get_user_model()
+        fields = ArtistSerializer.Meta.fields + ("art_categories", "bio")
+
+    def get_art_categories(self, user: User):
+        profile = getattr(user, "profile", None)
+        if profile is None:
+            return []
+        return list(
+            profile.artworks.values_list("category", flat=True).distinct()
+        )
+
+
 class ArtworkDetailSerializer(serializers.ModelSerializer):
-    art_categories = serializers.SlugRelatedField(
-        slug_field="category",
-        many=True,
-        source="profile",
-        read_only=True,
-    )
-    bio = serializers.SlugRelatedField(
-        slug_field="bio",
-        many=False,
-        source="profile",
-        read_only=True,
-    )
-    artist = ArtistSerializer.Meta.fields + ("art_categories", "bio")
+    artist = ArtistDetailSerializer(source="profile.user", read_only=True)
 
     class Meta:
         model = Artwork
@@ -67,7 +73,8 @@ class ArtworkDetailSerializer(serializers.ModelSerializer):
 
 class ArtworkSearchSerializer(serializers.ModelSerializer):
     class Meta:
-        model = ("title",)
+        model = Artwork
+        fields = ("title",)
 
 
 class ArtworkCreateSerializer(serializers.ModelSerializer):
