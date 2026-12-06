@@ -56,6 +56,7 @@ class ArtworkDetailView(generics.RetrieveAPIView):
 
 class ArtworkSearchView(generics.ListAPIView):
     serializer_class = ArtworkSearchSerializer
+    queryset = Artwork.objects.select_related("profile").all()
 
     def list(self, request, *args, **kwargs):
         text = request.query_params.get("text")
@@ -64,4 +65,5 @@ class ArtworkSearchView(generics.ListAPIView):
             queryset = Artwork.objects.filter(title__icontains=text)[:4]
             serializer = ArtworkSearchSerializer(queryset, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
-        return []
+        return Response([], status=status.HTTP_200_OK)
+
