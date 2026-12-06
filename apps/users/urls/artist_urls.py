@@ -17,7 +17,7 @@ urlpatterns = [
     ),
     path("<int:pk>/profile/", ArtistProfileDetailUpdateView.as_view(), name="artist_update_profile"),
     path("artworks/", ArtistArtworksListView.as_view(), name="artist_artworks_list"),
-    path("artworks/", ArtistArtworksCreateUpdateView.as_view(), name="artist_artwork_create"),
+    path("artworks/add/", ArtistArtworksCreateUpdateView.as_view(), name="artist_artwork_create"),
     path(
         "artworks/<int:pk>/",
         ArtistArtworksCreateUpdateView.as_view(),
