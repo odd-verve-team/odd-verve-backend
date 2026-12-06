@@ -2,13 +2,12 @@ from django.shortcuts import get_object_or_404
 from rest_framework import generics
 
 from apps.artworks.models import Artwork
-from apps.users.models import Profile, User
+from apps.users.models import Profile, User, RoleTextChoices
 from apps.users.serializers import (
     ArtistProfileDetailSerializer,
     ArtistDetailSerializer,
-    ArtistProfileUpdateSerializer,
     ArtistArtworksListSerializer,
-    ArtistArtworksCreateSerializer,
+    ArtistArtworksCreateSerializer, ArtistProfileUpdateSerializer,
 )
 
 
@@ -18,11 +17,13 @@ class ArtistDetailView(generics.RetrieveAPIView):
 
 
 class ArtistProfileDetailUpdateView(generics.RetrieveUpdateAPIView):
-    queryset = Profile.objects.select_related("user").all()
-    serializer_class = ArtistProfileDetailSerializer
+    def get_serializer_class(self):
+        if self.request.method in ("PUT", "PATCH"):
+            return ArtistProfileUpdateSerializer
+        return ArtistProfileDetailSerializer
 
     def get_object(self):
-        return Profile.objects.get(user=self.kwargs.get("id"))
+        return Profile.objects.get(user__id=self.kwargs.get("pk"), user__role=RoleTextChoices.ARTIST)
 
 
 class ArtistArtworksListView(generics.ListAPIView):
