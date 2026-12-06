@@ -9,7 +9,6 @@ from apps.users.serializers import (
     ArtistProfileUpdateSerializer,
     ArtistArtworksListSerializer,
     ArtistArtworksCreateSerializer,
-    ArtistArtworksUpdateSerializer,
 )
 
 
