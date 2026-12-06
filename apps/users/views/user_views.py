@@ -114,36 +114,32 @@ def authenticate_user_view(request: Request) -> Response:
 
 @api_view(["POST"])
 def logout_user_view(request: Request) -> Response:
-    try:
-        refresh_token = request.data.get("refresh_token")
-        refresh_token = RefreshToken(refresh_token)
-        refresh_token.blacklist()
+    refresh_token_raw = request.data.get("refresh_token") or request.data.get("refresh")
+
+    if not refresh_token_raw:
         return Response(
-            data={"Logout successfully"}, status=status.HTTP_205_RESET_CONTENT
-        )
-    except KeyError:
-        return Response(
-            data={"Please enter user's refresh token"},
+            data={"detail": "Please enter user's refresh token."},
             status=status.HTTP_400_BAD_REQUEST,
         )
+
+    try:
+        token = RefreshToken(refresh_token_raw)
+        token.blacklist()
     except TokenError:
         return Response(
-            data={"Invalid or expired token"}, status=status.HTTP_400_BAD_REQUEST
+            data={"detail": "Invalid or expired token."},
+            status=status.HTTP_400_BAD_REQUEST,
         )
 
+    return Response(
+        data={"detail": "Logout successfully."},
+        status=status.HTTP_205_RESET_CONTENT,
+    )
 
-class UserProfileDetailView(generics.RetrieveAPIView):
+
+class UserProfileDetailUpdateView(generics.RetrieveUpdateAPIView):
     serializer_class = UserProfileDetailSerializer
     queryset = Profile.objects.select_related("user").all()
 
     def get_object(self):
         return get_object_or_404(self.get_queryset(), user=self.request.user.id)
-
-
-class UserProfileUpdateView(generics.UpdateAPIView):
-    serializer_class = UserProfileUpdateSerializer
-    queryset = Profile.objects.select_related("user").all()
-
-    def get_object(self):
-        return get_object_or_404(self.get_queryset(), user=self.request.user.id)
-
