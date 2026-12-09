@@ -10,7 +10,7 @@ from ..users.models import Profile, RoleTextChoices
 class NotificationListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
-        fields = ("id", "created_at", "title", "message_body")
+        fields = ("created_at", "title", "message_body")
 
 
 class NotificationBuyArtworkSerializer(serializers.Serializer):
