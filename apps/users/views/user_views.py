@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from email_validator import validate_email, EmailNotValidError
 from rest_framework import status
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -112,9 +112,11 @@ def authenticate_user_view(request: Request) -> Response:
     )
 
 
+
 @api_view(["POST"])
+@permission_classes([IsAuthenticated])
 def logout_user_view(request: Request) -> Response:
-    refresh_token_raw = request.data.get("refresh_token") or request.data.get("refresh")
+    refresh_token_raw = request.data.get("refresh_token")
 
     if not refresh_token_raw:
         return Response(
@@ -138,8 +140,13 @@ def logout_user_view(request: Request) -> Response:
 
 
 class UserProfileDetailUpdateView(generics.RetrieveUpdateAPIView):
-    serializer_class = UserProfileDetailSerializer
     queryset = Profile.objects.select_related("user").all()
+    permission_classes = [IsAuthenticated]
+
+    def get_serializer_class(self):
+        if self.request.method in ("PUT", "PATCH"):
+            return UserProfileUpdateSerializer
+        return UserProfileDetailSerializer
 
     def get_object(self):
         return get_object_or_404(self.get_queryset(), user=self.request.user.id)
