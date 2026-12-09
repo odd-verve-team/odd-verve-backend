@@ -13,8 +13,23 @@ class ChoiceInFilter(django_filters.BaseInFilter, django_filters.ChoiceFilter):
     pass
 
 
-class StatusInFilter(django_filters.BaseInFilter, django_filters.ChoiceFilter):
+class StatusInFilter(ChoiceInFilter):
     pass
+
+
+class CaseInSensitiveChoiceInFilter(ChoiceInFilter):
+    def filter(self, qs, value):
+        if value is None:
+            return qs
+        field = self.field_name
+        if isinstance(value, str):
+            return qs.filter(**{field: value.strip().lower()})
+        if isinstance(value, list):
+            values = [item.strip().lower() for item in value if isinstance(item, str)]
+            if not values:
+                return qs
+            return qs.filter(**{f"{field}__in": values})
+        return qs
 
 
 class ArtworkFilter(django_filters.FilterSet):
@@ -23,10 +38,9 @@ class ArtworkFilter(django_filters.FilterSet):
     status = StatusInFilter(lookup_expr="in", choices=StatusTextChoices.choices)
     price_lte = django_filters.NumberFilter(field_name="price", lookup_expr="lte")
     year_lte = django_filters.NumberFilter(field_name="year", lookup_expr="lte")
-    category = ChoiceInFilter(lookup_expr="in", choices=CategoryTextChoices.choices)
-    medium = ChoiceInFilter(lookup_expr="in", choices=MediumTextChoices.choices)
+    category = CaseInSensitiveChoiceInFilter(choices=CategoryTextChoices.choices)
+    medium = CaseInSensitiveChoiceInFilter(choices=MediumTextChoices)
     size = django_filters.CharFilter(method="filter_by_size")
-
     sort = django_filters.CharFilter(method="filter_by_sort")
 
     def filter_by_size(self, queryset, name, value):
@@ -72,8 +86,8 @@ class ArtworkFilter(django_filters.FilterSet):
                 order_list.append(mapped_field)
 
         queryset = queryset.order_by(*order_list)
-
         return queryset
+
 
     class Meta:
         model = Artwork
