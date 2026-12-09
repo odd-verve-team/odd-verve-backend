@@ -8,18 +8,20 @@ class FavoriteListSerializer(serializers.ModelSerializer):
     artwork = ArtworkListSerializer(read_only=True)
 
     class Meta:
-        model = ("id", "profile", "artwork")
+        model = Favorite
+        fields = ("id", "profile", "artwork")
 
 
 class FavoriteCreateSerializer(serializers.ModelSerializer):
     class Meta:
-        model = ("artwork",)
+        model = Favorite
+        fields = ("artwork",)
 
     def create(self, validated_data):
-        profile = self.context["request"].user.profile.id
+        profile = self.context["request"].user.profile
         artwork = validated_data["artwork"]
-        Favorite.objects.create(profile=profile, artwork=artwork)
-
+        instance = Favorite.objects.create(profile=profile, artwork=artwork)
+        return instance
 
 class FavoriteDeleteSerializer(serializers.ModelSerializer):
     class Meta:
