@@ -1,4 +1,5 @@
 from rest_framework import generics
+from rest_framework.permissions import IsAuthenticated
 
 from core.tasks.emails import send_email
 from .models import Notification
@@ -11,6 +12,7 @@ from .serializers import (
 
 class NotificationListView(generics.ListAPIView):
     serializer_class = NotificationListSerializer
+    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         return (
@@ -23,6 +25,7 @@ class NotificationListView(generics.ListAPIView):
 class NotificationBuyArtworkView(generics.CreateAPIView):
     serializer_class = NotificationBuyArtworkSerializer
     queryset = Notification.objects.select_related("artwork", "profile").all()
+    permission_classes = [IsAuthenticated]
 
     def perform_create(self, serializer) -> None:
         artwork = serializer.data["artwork"]
@@ -42,3 +45,4 @@ class NotificationBuyArtworkView(generics.CreateAPIView):
 class NotificationBecomeArtistView(generics.CreateAPIView):
     serializer_class = NotificationBecomeArtistSerializer
     queryset = Notification.objects.select_related("artwork", "profile").all()
+    permission_classes = [IsAuthenticated]
