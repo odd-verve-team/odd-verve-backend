@@ -3,20 +3,8 @@ import datetime
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from apps.artworks.choices import CategoryTextChoices
 from apps.users.models import Profile
-
-
-class CategoryTextChoices(models.TextChoices):
-    MODERN = "modern"
-    PORTRAIT = "portrait"
-    ABSTRACTIONISM = "abstractionism"
-    CUBISM = "cubism"
-    SURREALISM = "surrealism"
-    POP_ART = "pop art"
-    IMPRESSIONISM = "impressionism"
-    LANDSCAPE = "landscape"
-    STILL_LIFE = "still_life"
-    ROMANTICISM = "romanticism"
 
 
 class StatusTextChoices(models.TextChoices):
