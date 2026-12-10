@@ -1,6 +1,8 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.utils.translation import gettext as _
+from apps.artworks.choices import CategoryTextChoices
 
 
 class UserManager(BaseUserManager):
@@ -86,6 +88,12 @@ class Profile(models.Model):
     style = models.TextField(max_length=200, unique=True, null=True, blank=True)
     created_at = models.DateField(auto_now_add=True)
     bio = models.TextField(max_length=200, unique=True, null=True, blank=True)
+    art_categories = ArrayField(
+        base_field=models.CharField(max_length=50, choices=CategoryTextChoices.choices),
+        blank=True,
+        null=True,
+        default=None,
+    )
 
     def __str__(self) -> str:
         return f"{self.user.id} User's profile"

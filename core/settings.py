@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     "apps.favorites",
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
+    "django.contrib.postgres",
 ]
 
 CLOUDINARY_STORAGE = {
