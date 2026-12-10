@@ -72,9 +72,11 @@ class ArtworkDetailSerializer(serializers.ModelSerializer):
 
 
 class ArtworkSearchSerializer(serializers.ModelSerializer):
+    artist = ArtistSerializer(read_only=True, source="profile.user")
+
     class Meta:
         model = Artwork
-        fields = ("title",)
+        fields = ("id", "title", "artist")
 
 
 class ArtworkCreateSerializer(serializers.ModelSerializer):
