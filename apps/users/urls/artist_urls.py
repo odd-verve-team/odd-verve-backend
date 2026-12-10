@@ -1,29 +1,23 @@
-from django.urls import path
-
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
 from apps.users.views.artist_views import (
+    ArtistArtworksViewSet,
     ArtistDetailView,
-    ArtistArtworksListView,
-    ArtistArtworksCreateUpdateView,
-    ArtistArtworksDeleteView,
-    ArtistProfileDetailUpdateView
+    ArtistProfileDetailUpdateView,
 )
+
+router = DefaultRouter()
+router.register(r"artworks", ArtistArtworksViewSet, basename="artwork")
+
 
 urlpatterns = [
     path("<int:pk>/", ArtistDetailView.as_view(), name="artist_detail"),
     path(
-        "<int:pk>/profiles/",
+        "profile/",
         ArtistProfileDetailUpdateView.as_view(),
         name="artist_detail_profile",
     ),
-    path("<int:pk>/profile/", ArtistProfileDetailUpdateView.as_view(), name="artist_update_profile"),
-    path("artworks/", ArtistArtworksListView.as_view(), name="artist_artworks_list"),
-    path("artworks/add/", ArtistArtworksCreateUpdateView.as_view(), name="artist_artwork_create"),
-    path(
-        "artworks/<int:pk>/",
-        ArtistArtworksCreateUpdateView.as_view(),
-        name="artist_artwork_update",
-    ),
-    path("artworks/<int:pk>/", ArtistArtworksDeleteView.as_view(), name="artist_artworks_delete")
+    path("", include(router.urls)),
 ]
 
 app_name = "users"
