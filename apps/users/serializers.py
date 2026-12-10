@@ -142,6 +142,7 @@ class ArtistProfileDetailSerializer(serializers.ModelSerializer):
             "bio",
             "statement",
             "style",
+            "art_categories",
             "address",
             "social_media",
         )
@@ -190,7 +191,12 @@ class ArtistArtworksListSerializer(serializers.ModelSerializer):
         )
 
 
-class ArtistArtworksCreateSerializer(serializers.ModelSerializer):
+class ArtistArtworksCreateUpdateSerializer(serializers.ModelSerializer):
+    def create(self, validated_data):
+        profile = self.context["request"].user.profile
+        artwork = Artwork.objects.create(profile=profile, **validated_data)
+        return artwork
+
     class Meta:
         model = Artwork
         fields = (
@@ -213,9 +219,7 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class UserProfileDetailSerializer(serializers.ModelSerializer):
-    email = serializers.EmailField(
-        source="user.email", read_only=True
-    )
+    email = serializers.EmailField(source="user.email", read_only=True)
     address = AddressSerializer(read_only=True)
 
     class Meta:
@@ -249,4 +253,3 @@ class UserProfileUpdateSerializer(UserProfileDetailSerializer):
                 Address.objects.create(profile=instance, **address_data)
 
         return instance
-
