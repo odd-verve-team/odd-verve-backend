@@ -181,7 +181,7 @@ class ArtistArtworksListSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "title",
-            "painting_length",
+            "painting_height",
             "painting_width",
             "year",
             "medium",
@@ -201,7 +201,7 @@ class ArtistArtworksCreateUpdateSerializer(serializers.ModelSerializer):
         model = Artwork
         fields = (
             "title",
-            "painting_length",
+            "painting_height",
             "painting_width",
             "year",
             "medium",
