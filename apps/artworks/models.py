@@ -35,7 +35,7 @@ class Artwork(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField(max_length=2000)
     category = models.CharField(max_length=30, choices=CategoryTextChoices.choices)
-    painting_length = models.PositiveIntegerField()
+    painting_height = models.PositiveIntegerField()
     painting_width = models.PositiveIntegerField()
     price = models.DecimalField(max_digits=12, decimal_places=2)
     status = models.CharField(
