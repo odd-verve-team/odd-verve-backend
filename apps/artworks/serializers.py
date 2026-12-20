@@ -57,7 +57,7 @@ class ArtworkDetailSerializer(serializers.ModelSerializer):
             "title",
             "description",
             "category",
-            "painting_length",
+            "painting_height",
             "painting_width",
             "price",
             "status",
@@ -67,6 +67,7 @@ class ArtworkDetailSerializer(serializers.ModelSerializer):
             "image_url",
             "image_width",
             "image_height",
+            "created_at",
         )
         read_only_fields = ("image_width", "image_height")
 
@@ -86,7 +87,7 @@ class ArtworkCreateSerializer(serializers.ModelSerializer):
             "title",
             "description",
             "category",
-            "painting_length",
+            "painting_height",
             "painting_width",
             "price",
             "year",
