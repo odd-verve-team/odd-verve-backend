@@ -1,5 +1,6 @@
-from rest_framework import generics
+from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from apps.favorites.models import Favorite
 from apps.favorites.serializers import (
@@ -22,10 +23,19 @@ class FavoriteListCreateView(generics.ListCreateAPIView):
 
 
 class FavoriteDeleteView(generics.DestroyAPIView):
-    queryset = Favorite.objects.select_related("artwork", "profile").all()
     serializer_class = FavoriteDeleteSerializer
     permission_classes = [IsAuthenticated]
 
-    def get_queryset(self):
-        queryset = Favorite.objects.select_related("artwork", "profile")
-        return queryset.filter(profile=self.request.user.profile.id)
+    def destroy(self, request, *args, **kwargs):
+        artwork_id = self.kwargs.get("pk")
+        profile = getattr(request.user, "profile", None)
+        favorite = Favorite.objects.filter(
+            profile=profile,
+            artwork_id=artwork_id,
+        ).first()
+
+        if favorite is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+
+        favorite.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
